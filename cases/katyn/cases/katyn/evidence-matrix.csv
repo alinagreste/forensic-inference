@@ -1,0 +1,9 @@
+evidence_id,trace_type,trace_description,investigator_or_institution,observation,interpretation,inference,claim_supported,competing_interpretation,evidentiary_function,status
+KAT-001,human_remains,cranial gunshot trauma,1943 investigation,,,,,,mechanism,source_verification_required
+KAT-002,documentary,d​​ated documents recovered with remains,1943 investigation,,,,,,chronology,source_verification_required
+KAT-003,personal_identification,identity documents and personal effects,1943 investigation,,,,,,identification,source_verification_required
+KAT-004,human_remains,decomposition and preservation observations,1943 investigation,,,,,,chronology,source_verification_required
+KAT-005,grave_context,condition and arrangement of remains,1943 investigation,,,,,,burial_reconstruction,source_verification_required
+KAT-006,environmental,forestry evidence associated with grave chronology,1943 investigation,,,,,,chronology,source_verification_required
+KAT-007,documentary,documents reported with dates after spring 1940,Soviet Special Commission,,,,,,chronology,source_verification_required
+KAT-008,human_remains,condition of remains used by Soviet commission for dating,Soviet Special Commission,,,,,,chronology,source_verification_required
