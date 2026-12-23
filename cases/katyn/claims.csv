@@ -1,0 +1,6 @@
+claim_id,claim,claim_type,associated_investigation,current_historical_status
+CLM-001,"The examined victims were deliberately killed using a repeated execution-style shooting method",mechanism,both_investigations,supported
+CLM-002,"The victims represented at Katyń were killed in spring 1940",chronology,1943_investigation,supported
+CLM-003,"The victims represented at Katyń were killed in autumn 1941",chronology,1944_soviet_investigation,rejected
+CLM-004,"Soviet authorities were responsible for the Katyń executions",attribution,1943_investigation,supported
+CLM-005,"German forces were responsible for the Katyń executions",attribution,1944_soviet_investigation,rejected
