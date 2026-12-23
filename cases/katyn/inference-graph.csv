@@ -1,0 +1,22 @@
+edge_id,source_node,target_node,relationship,investigation,description,status
+EDGE-001,SRC-001,KAT-001,documents,1943_investigation,"International Medical Commission record documents the gunshot-trauma evidence represented by KAT-001",verified
+EDGE-002,SRC-001,KAT-002,documents,1943_investigation,"International Medical Commission record documents chronological evidence associated with remains",verified
+EDGE-003,SRC-002,KAT-001,preserves,1943_investigation,"Nuremberg documentary record preserves the earlier commission finding concerning mechanism of death",verified
+EDGE-004,KAT-001,CLM-001,supports,1943_investigation,"Repeated gunshot pattern supports intentional execution rather than accidental or ordinary battlefield death",verified
+EDGE-005,KAT-002,CLM-002,supports,1943_investigation,"Dated material associated with remains was used to constrain the chronology of death",verified
+EDGE-006,KAT-005,CLM-002,supports,1943_investigation,"Grave and burial context contributed to chronological reconstruction",partially_verified
+EDGE-007,KAT-006,CLM-002,supports,1943_investigation,"Environmental and forestry observations were used as an additional chronological indicator",requires_exact_page_verification
+EDGE-008,SRC-003,KAT-004,documents,1944_soviet_investigation,"Soviet Special Commission records preservation observations used in its chronology",verified
+EDGE-009,SRC-003,KAT-007,documents,1944_soviet_investigation,"Soviet Special Commission reports documents bearing dates later than spring 1940",verified
+EDGE-010,SRC-003,KAT-008,documents,1944_soviet_investigation,"Soviet forensic commission records close-range gunshot characteristics",verified
+EDGE-011,KAT-004,CLM-003,supports,1944_soviet_investigation,"Preservation observations were interpreted as supporting a shorter burial interval",verified
+EDGE-012,KAT-007,CLM-003,supports,1944_soviet_investigation,"Reported post-spring-1940 documents were used to support a later chronology",verified
+EDGE-013,KAT-008,CLM-001,supports,1944_soviet_investigation,"Close-range posterior gunshot evidence independently supports an execution-style mechanism",verified
+EDGE-014,CLM-002,CLM-004,supports,1943_investigation,"A spring 1940 chronology places the killings during Soviet control of the prisoners and region",interpretive
+EDGE-015,CLM-003,CLM-005,supports,1944_soviet_investigation,"An autumn 1941 chronology was used to attribute responsibility to German forces",interpretive
+EDGE-016,CLM-002,CLM-003,contradicts,competing_investigations,"The spring 1940 and autumn 1941 chronologies are mutually incompatible",verified
+EDGE-017,CLM-004,CLM-005,contradicts,competing_investigations,"The two investigations assign responsibility to different perpetrators",verified
+EDGE-018,SRC-004,CLM-002,contests_interpretation,postwar_review,"Nuremberg testimony challenged aspects of how the 1943 commission produced and adopted particular conclusions",verified
+EDGE-019,SRC-005,CLM-004,reassesses_and_supports,postwar_review,"The Madden Committee reassessed the record and attributed responsibility to Soviet authorities",verified
+EDGE-020,SRC-006,CLM-002,reassesses_and_supports,later_forensic_review,"Later medicolegal analysis supports the spring 1940 chronology",verified
+EDGE-021,SRC-008,CLM-004,archivally_corroborates,later_historical_review,"Post-Soviet archival documentation corroborates Soviet responsibility for the executions",verified
