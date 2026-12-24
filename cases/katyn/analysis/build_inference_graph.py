@@ -58,7 +58,7 @@ SHORT_LABELS = {
     "SRC-004": "Nuremberg challenges\nto interpretation",
     "SRC-005": "U.S. congressional\nreassessment",
     "SRC-006": "Later medicolegal\nreassessment",
-    "SRC-008": "Archival\ncorroboration",
+    "SRC-008": "Post-Soviet archival\ndocumentary history",
     "KAT-001": "Repeated gunshot\ntrauma",
     "KAT-002": "Dated documents\nwith remains",
     "KAT-004": "Preservation and\ndecomposition",
@@ -241,7 +241,7 @@ def main() -> None:
         (2.05, "EVIDENCE"),
         (4.25, "INTERMEDIATE CLAIMS"),
         (6.2, "ATTRIBUTION"),
-        (8.35, "LATER REASSESSMENT"),
+        (8.35, "POSTWAR REVIEW & LATER REASSESSMENT"),
     ):
         ax.text(
             x,
