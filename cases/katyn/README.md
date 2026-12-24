@@ -196,12 +196,20 @@ sources (`SRC-*`), evidence records (`KAT-*`), and claims (`CLM-*`). Edges
 represent the documented relationships in
 [`inference-graph.csv`](inference-graph.csv), including documentation,
 support, contradiction, interpretation, reassessment, and archival
-corroboration.
+corroboration. The left-to-right layout separates sources, evidence,
+intermediate claims, and attribution. The 1943 chain is above the 1944 Soviet
+chain; both connect to the shared execution-style mechanism. Attribution
+relationships are shown as contextual rather than as deductions from
+chronology alone.
 
-The visualization is intended to expose the structure of competing 1943 and
-1944 inference chains and later reassessment, not to provide a numerical
-credibility score. Colors and shapes distinguish node classes and analytical
-context; they do not represent evidential reliability.
+The visualization shows only evidence records with explicit relationships in
+`inference-graph.csv`; it is not a complete inventory of
+[`evidence-matrix.csv`](evidence-matrix.csv). Exact relationship labels remain
+in the CSV while the figure groups them into simpler visual styles. Explicit
+node-ID mappings in the build script are visualization metadata for
+analytical-context colors, not research evidence. Colors do not represent
+credibility or reliability, and the graph does not provide a numerical
+evidentiary-strength score.
 
 - [`evidence-matrix.csv`](evidence-matrix.csv)
 - [`source-catalog.csv`](source-catalog.csv)

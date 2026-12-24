@@ -1,4 +1,4 @@
-"""Build the Katyń source-evidence-claim inference network from the CSV datasets."""
+"""Build the Katyń inference network from the case CSV datasets."""
 
 from pathlib import Path
 import textwrap
@@ -10,7 +10,6 @@ import networkx as nx
 import pandas as pd
 
 
-# Resolve paths from the repository root so the script works from any working directory.
 REPO_ROOT = Path(__file__).resolve().parents[3]
 CASE_DIR = REPO_ROOT / "cases" / "katyn"
 FIGURE_DIR = CASE_DIR / "figures"
@@ -20,133 +19,154 @@ EVIDENCE_CSV = CASE_DIR / "evidence-matrix.csv"
 CLAIMS_CSV = CASE_DIR / "claims.csv"
 GRAPH_CSV = CASE_DIR / "inference-graph.csv"
 
-MEMBERSHIP_COLORS = {
-    "1943_investigation": "#4C78A8",
-    "1944_soviet_investigation": "#D55E00",
-    "competing_investigations": "#8172B3",
-    "both_investigations": "#8172B3",
-    "shared": "#8172B3",
-    "postwar_review": "#E69F00",
-    "later_forensic_review": "#009E73",
-    "later_historical_review": "#009E73",
-    "later_reassessment": "#009E73",
+# Visualization metadata only: these explicit IDs classify analytical context.
+# SRC-002 is 1943 context because the later Nuremberg record preserves 1943 material.
+# These mappings are not research evidence, and color does not encode credibility.
+NODE_CONTEXT = {
+    "SRC-001": "1943",
+    "SRC-002": "1943",
+    "SRC-003": "1944",
+    "SRC-004": "later",
+    "SRC-005": "later",
+    "SRC-006": "later",
+    "SRC-008": "later",
+    "KAT-001": "1943",
+    "KAT-002": "1943",
+    "KAT-004": "1944",
+    "KAT-005": "1943",
+    "KAT-006": "1943",
+    "KAT-007": "1944",
+    "KAT-008": "1944",
+    "CLM-001": "shared",
+    "CLM-002": "1943",
+    "CLM-003": "1944",
+    "CLM-004": "1943",
+    "CLM-005": "1944",
 }
+
+CONTEXT_COLORS = {
+    "1943": "#4C78A8",
+    "1944": "#D97732",
+    "shared": "#8172B3",
+    "later": "#27856B",
+}
+
+SHORT_LABELS = {
+    "SRC-001": "1943 International\nMedical Commission",
+    "SRC-002": "1943 findings preserved\nin Nuremberg record",
+    "SRC-003": "1944 Soviet Special\nCommission",
+    "SRC-004": "Nuremberg challenges\nto interpretation",
+    "SRC-005": "U.S. congressional\nreassessment",
+    "SRC-006": "Later medicolegal\nreassessment",
+    "SRC-008": "Archival\ncorroboration",
+    "KAT-001": "Repeated gunshot\ntrauma",
+    "KAT-002": "Dated documents\nwith remains",
+    "KAT-004": "Preservation and\ndecomposition",
+    "KAT-005": "Grave and burial\ncontext",
+    "KAT-006": "Forestry chronology\nevidence",
+    "KAT-007": "Reported post-1940\ndated documents",
+    "KAT-008": "Close-range gunshot\ncharacteristics",
+    "CLM-001": "Shared execution-style\nmechanism",
+    "CLM-002": "Spring 1940\nchronology",
+    "CLM-003": "Autumn 1941\nchronology",
+    "CLM-004": "Soviet\nresponsibility",
+    "CLM-005": "German\nresponsibility",
+}
+
+NODE_POSITIONS = {
+    "SRC-001": (0.0, 4.05),
+    "SRC-002": (0.0, 2.0),
+    "SRC-003": (0.0, -2.7),
+    "SRC-004": (8.35, 1.15),
+    "SRC-005": (8.35, 2.95),
+    "SRC-006": (8.35, -0.2),
+    "SRC-008": (8.35, -1.75),
+    "KAT-001": (2.05, 4.3),
+    "KAT-002": (2.05, 2.85),
+    "KAT-004": (2.05, -4.15),
+    "KAT-005": (2.05, 1.4),
+    "KAT-006": (2.05, 0.0),
+    "KAT-007": (2.05, -2.7),
+    "KAT-008": (2.05, -1.25),
+    "CLM-001": (4.45, 0.0),
+    "CLM-002": (4.15, 2.55),
+    "CLM-003": (4.15, -2.45),
+    "CLM-004": (6.2, 2.55),
+    "CLM-005": (6.2, -2.45),
+}
+
+NODE_SHAPES = {"SRC": "o", "KAT": "s", "CLM": "D"}
+NODE_SIZES = {"SRC": 600, "KAT": 600, "CLM": 800}
 
 RELATIONSHIP_STYLE = {
-    "documents": ("#4C78A8", "-"),
-    "preserves": ("#4C78A8", "-"),
+    "documents": ("#586B7A", "-"),
+    "preserves": ("#586B7A", "-"),
     "supports": ("#4C78A8", "-"),
-    "contradicts": ("#C44E52", "--"),
-    "contests_interpretation": ("#E69F00", ":"),
-    "reassesses_and_supports": ("#009E73", "-."),
-    "archivally_corroborates": ("#009E73", "-."),
+    "contradicts": ("#B64C4C", "--"),
+    "contests_interpretation": ("#B64C4C", "--"),
+    "reassesses_and_supports": ("#27856B", "-."),
+    "archivally_corroborates": ("#27856B", "-."),
+}
+
+CONTEXTUAL_ATTRIBUTION_EDGES = {
+    ("CLM-002", "CLM-004"),
+    ("CLM-003", "CLM-005"),
 }
 
 
-def wrap_label(text: str, node_id: str, width: int = 28) -> str:
-    """Create a readable two-line label with the stable node ID."""
-    clean = " ".join(str(text).split())
-    lines = textwrap.wrap(clean, width=width, break_long_words=False)
-    if not lines:
-        lines = [node_id]
-    if len(lines) > 3:
-        lines = lines[:3]
-        lines[-1] = lines[-1].rstrip(" .") + "..."
-    return f"{node_id}\n" + "\n".join(lines)
+def wrapped_label(label: str) -> str:
+    return "\n".join(
+        textwrap.fill(line, width=22, break_long_words=False)
+        for line in label.splitlines()
+    )
 
 
-def membership_for_node(node_id: str, sources: pd.DataFrame,
-                        evidence: pd.DataFrame, claims: pd.DataFrame,
-                        edges: pd.DataFrame) -> str:
-    """Infer a restrained analytical membership class from the existing datasets."""
-    if node_id.startswith("SRC"):
-        row = sources.loc[sources["source_id"] == node_id]
-        if row.empty:
-            return "shared"
-        position = str(row.iloc[0]["investigation_position"]).lower()
-        if "1943" in position or "commission" in position and "1943" in str(row.iloc[0]["date"]):
-            return "1943_investigation"
-        if "1944" in position or "soviet" in position:
-            return "1944_soviet_investigation"
-        if any(word in position for word in ("reassessment", "retrospective", "later", "archival")):
-            return "later_reassessment"
-        if "contested" in position:
-            return "postwar_review"
-        return "shared"
+def validate_graph_nodes(graph: nx.DiGraph, sources: pd.DataFrame,
+                         evidence: pd.DataFrame, claims: pd.DataFrame) -> None:
+    known_ids = (
+        set(sources["source_id"])
+        | set(evidence["evidence_id"])
+        | set(claims["claim_id"])
+    )
+    missing_records = sorted(set(graph.nodes) - known_ids)
+    if missing_records:
+        raise ValueError(f"Inference graph references missing records: {missing_records}")
 
-    if node_id.startswith("KAT"):
-        row = evidence.loc[evidence["evidence_id"] == node_id]
-        if row.empty:
-            return "shared"
-        institution = str(row.iloc[0]["investigator_or_institution"]).lower()
-        if "international medical commission" in institution or "1943" in institution:
-            return "1943_investigation"
-        if "soviet" in institution or "1944" in institution:
-            return "1944_soviet_investigation"
-        incident_edges = edges.loc[
-            (edges["source_node"] == node_id) | (edges["target_node"] == node_id),
-            "investigation",
-        ]
-        if incident_edges.eq("1943_investigation").any() and incident_edges.eq("1944_soviet_investigation").any():
-            return "competing_investigations"
-        return "shared"
+    unmapped = sorted(set(graph.nodes) - set(NODE_CONTEXT))
+    if unmapped:
+        raise ValueError(f"Add explicit visualization context metadata for: {unmapped}")
 
-    if node_id.startswith("CLM"):
-        row = claims.loc[claims["claim_id"] == node_id]
-        if row.empty:
-            return "shared"
-        membership = str(row.iloc[0]["associated_investigation"])
-        if membership in MEMBERSHIP_COLORS:
-            return membership
+    unlabeled = sorted(set(graph.nodes) - set(SHORT_LABELS))
+    if unlabeled:
+        raise ValueError(f"Add short display labels for: {unlabeled}")
 
-    incident_edges = edges.loc[
-        (edges["source_node"] == node_id) | (edges["target_node"] == node_id),
-        "investigation",
-    ]
-    memberships = set(incident_edges.dropna())
-    if memberships <= {"1943_investigation"}:
-        return "1943_investigation"
-    if memberships <= {"1944_soviet_investigation"}:
-        return "1944_soviet_investigation"
-    if "competing_investigations" in memberships:
-        return "competing_investigations"
-    if memberships & {"postwar_review", "later_forensic_review", "later_historical_review"}:
-        return "later_reassessment"
-    return "shared"
+    unpositioned = sorted(set(graph.nodes) - set(NODE_POSITIONS))
+    if unpositioned:
+        raise ValueError(f"Add layout positions for: {unpositioned}")
 
 
-def build_layout(graph: nx.DiGraph) -> dict:
-    """Place sources, evidence, and claims in horizontal analytical layers."""
-    groups = {
-        "source": [node for node in graph if node.startswith("SRC")],
-        "evidence": [node for node in graph if node.startswith("KAT")],
-        "claim": [node for node in graph if node.startswith("CLM")],
-    }
+def draw_graph_edge(ax, graph: nx.DiGraph, source: str, target: str) -> None:
+    relationship = graph.edges[source, target]["relationship"]
+    color, linestyle = RELATIONSHIP_STYLE.get(relationship, ("#777777", "-"))
+    is_contextual_attribution = (source, target) in CONTEXTUAL_ATTRIBUTION_EDGES
+    if is_contextual_attribution:
+        linestyle = (0, (5, 3))
 
-    x_positions = {"source": 0.0, "evidence": 1.0, "claim": 2.0}
-    y_preferences = {
-        # 1943 chain is placed above, 1944 chain below, with shared/competing claims in the middle.
-        "SRC-001": 2.5, "SRC-002": 2.0, "KAT-001": 1.8, "KAT-002": 2.8,
-        "KAT-005": 2.3, "KAT-006": 1.8, "CLM-002": 2.6, "CLM-004": 2.0,
-        "SRC-003": -2.0, "KAT-004": -2.8, "KAT-007": -2.2, "KAT-008": -1.5,
-        "CLM-003": -2.4, "CLM-005": -1.8,
-        "CLM-001": 0.0, "SRC-004": 0.8, "SRC-005": 1.0,
-        "SRC-006": 0.5, "SRC-008": 0.2,
-    }
-
-    layout = {}
-    for class_name, nodes in groups.items():
-        ordered = sorted(
-            nodes,
-            key=lambda node: (y_preferences.get(node, 0.0), node),
-            reverse=True,
-        )
-        for index, node in enumerate(ordered):
-            y = y_preferences.get(node)
-            if y is None:
-                y = (len(ordered) - 1) / 2 - index
-            layout[node] = (x_positions[class_name], y)
-    return layout
+    nx.draw_networkx_edges(
+        graph,
+        NODE_POSITIONS,
+        edgelist=[(source, target)],
+        width=1.8 if is_contextual_attribution else 1.45,
+        edge_color=color,
+        style=linestyle,
+        arrows=True,
+        arrowsize=15,
+        arrowstyle="-|>",
+        connectionstyle="arc3,rad=0.04",
+        min_source_margin=20,
+        min_target_margin=22,
+        ax=ax,
+    )
 
 
 def main() -> None:
@@ -155,209 +175,232 @@ def main() -> None:
     claims = pd.read_csv(CLAIMS_CSV)
     edges = pd.read_csv(GRAPH_CSV)
 
-    source_ids = set(sources["source_id"])
-    evidence_ids = set(evidence["evidence_id"])
-    claim_ids = set(claims["claim_id"])
-
-    missing = []
-    for _, edge in edges.iterrows():
-        source = edge["source_node"]
-        target = edge["target_node"]
-        for node_id in (source, target):
-            if node_id.startswith("SRC") and node_id not in source_ids:
-                missing.append(node_id)
-            elif node_id.startswith("KAT") and node_id not in evidence_ids:
-                missing.append(node_id)
-            elif node_id.startswith("CLM") and node_id not in claim_ids:
-                missing.append(node_id)
-
-    if missing:
-        unique_missing = ", ".join(sorted(set(missing)))
-        raise ValueError(
-            f"Inference graph references missing node IDs: {unique_missing}. "
-            "No records were invented."
-        )
-
     graph = nx.DiGraph()
-    source_labels = {
-        row["source_id"]: row["short_title"]
-        for _, row in sources.iterrows()
-    }
-    evidence_labels = {
-        row["evidence_id"]: row["trace_description"]
-        for _, row in evidence.iterrows()
-    }
-    claim_labels = {
-        row["claim_id"]: row["claim"]
-        for _, row in claims.iterrows()
-    }
-
-    labels = {**source_labels, **evidence_labels, **claim_labels}
-    memberships = {}
-
     for _, edge in edges.iterrows():
-        graph.add_edge(edge["source_node"], edge["target_node"], relationship=edge["relationship"])
-
-    for node_id in graph.nodes:
-        memberships[node_id] = membership_for_node(
-            node_id, sources, evidence, claims, edges
+        graph.add_edge(
+            edge["source_node"],
+            edge["target_node"],
+            relationship=edge["relationship"],
         )
-
-    layout = build_layout(graph)
-    wrapped_labels = {
-        node_id: wrap_label(labels[node_id], node_id)
-        for node_id in graph.nodes
-    }
+    validate_graph_nodes(graph, sources, evidence, claims)
 
     plt.close("all")
-    fig, ax = plt.subplots(figsize=(16, 10), dpi=150)
-    ax.set_axis_off()
+    fig, ax = plt.subplots(figsize=(19, 12), dpi=150)
     fig.patch.set_facecolor("white")
     ax.set_facecolor("white")
+    ax.set_axis_off()
+    ax.set_xlim(-1.0, 10.1)
+    ax.set_ylim(-5.1, 5.55)
 
-    # Draw edges with styles that encode the relationship field, not evidentiary strength.
-    for source, target, data in graph.edges(data=True):
-        relationship = data["relationship"]
-        color, linestyle = RELATIONSHIP_STYLE.get(relationship, ("#777777", "-"))
-        investigation = edges.loc[
-            (edges["source_node"] == source) & (edges["target_node"] == target),
-            "investigation",
-        ]
-        inv = investigation.iloc[0] if not investigation.empty else "shared"
-        if relationship in {"contradicts", "contests_interpretation"}:
-            edge_color = RELATIONSHIP_STYLE[relationship][0]
-        elif inv in {"later_forensic_review", "later_historical_review", "postwar_review"}:
-            edge_color = MEMBERSHIP_COLORS.get(inv, "#777777")
-        else:
-            edge_color = color
+    ax.axhspan(0.55, 5.0, color=CONTEXT_COLORS["1943"], alpha=0.065, zorder=0)
+    ax.axhspan(-5.0, -0.55, color=CONTEXT_COLORS["1944"], alpha=0.065, zorder=0)
+    ax.axhspan(-0.45, 0.55, color=CONTEXT_COLORS["shared"], alpha=0.045, zorder=0)
 
-        nx.draw_networkx_edges(
-            graph,
-            layout,
-            edgelist=[(source, target)],
-            width=1.6,
-            edge_color=edge_color,
-            style=linestyle,
-            arrows=True,
-            arrowsize=13,
-            arrowstyle="-|>",
-            connectionstyle="arc3,rad=0.03",
-            ax=ax,
+    for source, target in graph.edges:
+        draw_graph_edge(ax, graph, source, target)
+
+    for node in graph.nodes:
+        prefix = node.split("-", maxsplit=1)[0]
+        context = NODE_CONTEXT[node]
+        x, y = NODE_POSITIONS[node]
+        ax.scatter(
+            [x],
+            [y],
+            s=NODE_SIZES[prefix],
+            marker=NODE_SHAPES[prefix],
+            c=[CONTEXT_COLORS[context]],
+            edgecolors="white",
+            linewidths=1.8,
+            zorder=3,
+        )
+        ax.text(
+            x,
+            y - 0.38,
+            node,
+            ha="center",
+            va="top",
+            fontsize=7.2,
+            fontweight="bold",
+            color="#4A4A4A",
+            zorder=4,
+        )
+        ax.text(
+            x,
+            y - 0.53,
+            wrapped_label(SHORT_LABELS[node]),
+            ha="center",
+            va="top",
+            fontsize=8.1,
+            linespacing=1.05,
+            color="#20252A",
+            zorder=4,
         )
 
-    # Draw node classes with distinct shapes.
-    node_groups = {
-        "source": [node for node in graph if node.startswith("SRC")],
-        "evidence": [node for node in graph if node.startswith("KAT")],
-        "claim": [node for node in graph if node.startswith("CLM")],
-    }
-    node_shapes = {"source": "o", "evidence": "s", "claim": "D"}
-    node_sizes = {"source": 2200, "evidence": 2600, "claim": 3100}
+    for x, heading in (
+        (0.0, "SOURCES"),
+        (2.05, "EVIDENCE"),
+        (4.25, "INTERMEDIATE CLAIMS"),
+        (6.2, "ATTRIBUTION"),
+        (8.35, "LATER REASSESSMENT"),
+    ):
+        ax.text(
+            x,
+            5.2,
+            heading,
+            ha="center",
+            va="bottom",
+            fontsize=9,
+            fontweight="bold",
+            color="#525A60",
+        )
 
-    for class_name, nodes in node_groups.items():
-        membership_nodes = {}
-        for node in nodes:
-            membership_nodes.setdefault(memberships[node], []).append(node)
-        for membership, grouped_nodes in membership_nodes.items():
-            nx.draw_networkx_nodes(
-                graph,
-                layout,
-                nodelist=grouped_nodes,
-                node_shape=node_shapes[class_name],
-                node_size=node_sizes[class_name],
-                node_color=MEMBERSHIP_COLORS.get(membership, "#8172B3"),
-                edgecolors="#333333",
-                linewidths=0.8,
-                alpha=0.94,
-                ax=ax,
-            )
-
-    nx.draw_networkx_labels(
-        graph,
-        layout,
-        labels=wrapped_labels,
-        font_size=7,
-        font_weight="normal",
-        font_color="white",
-        bbox=dict(
-            boxstyle="round,pad=0.18",
-            facecolor="#4A4A4A",
-            edgecolor="none",
-            alpha=0.82,
-        ),
-        ax=ax,
-    )
-
-    ax.set_title(
-        "Competing Forensic Inference Chains at Katyń",
-        fontsize=20,
+    ax.text(
+        -0.85,
+        4.85,
+        "1943 chain",
+        ha="left",
+        va="top",
+        fontsize=9,
         fontweight="bold",
-        pad=28,
+        color=CONTEXT_COLORS["1943"],
     )
     ax.text(
-        0.5,
-        1.035,
-        "Relationships among historical sources, evidence records, and claims — "
-        "not a numerical measure of evidentiary strength",
-        transform=ax.transAxes,
+        -0.85,
+        -4.8,
+        "1944 Soviet chain",
+        ha="left",
+        va="top",
+        fontsize=9,
+        fontweight="bold",
+        color=CONTEXT_COLORS["1944"],
+    )
+    ax.text(
+        4.45,
+        0.68,
+        "EVIDENCE FROM BOTH INVESTIGATIONS",
         ha="center",
         va="bottom",
-        fontsize=10,
+        fontsize=8.1,
+        fontweight="bold",
+        color=CONTEXT_COLORS["shared"],
     )
 
-    shape_legend = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="#777777",
-               markeredgecolor="#333333", markersize=9, label="Source"),
-        Line2D([0], [0], marker="s", color="none", markerfacecolor="#777777",
-               markeredgecolor="#333333", markersize=9, label="Evidence record"),
-        Line2D([0], [0], marker="D", color="none", markerfacecolor="#777777",
-               markeredgecolor="#333333", markersize=9, label="Claim"),
+    # These are attribution links in the dataset, but they require historical
+    # premises beyond the forensic chronology represented by the preceding edge.
+    ax.text(
+        5.18,
+        2.85,
+        "historical-context attribution",
+        ha="center",
+        va="bottom",
+        fontsize=7.1,
+        color="#555555",
+    )
+    ax.text(
+        5.18,
+        -2.75,
+        "historical-context attribution",
+        ha="center",
+        va="top",
+        fontsize=7.1,
+        color="#555555",
+    )
+
+    fig.suptitle(
+        "Competing Forensic Inference Chains at Katyń",
+        y=0.975,
+        fontsize=19,
+        fontweight="bold",
+    )
+    fig.text(
+        0.5,
+        0.938,
+        "Documented relationships among sources, evidence, and claims; "
+        "structure does not represent quantitative evidentiary strength.",
+        ha="center",
+        fontsize=10,
+        color="#40464B",
+    )
+
+    node_legend = [
+        Line2D([0], [0], marker=NODE_SHAPES["SRC"], color="none",
+               markerfacecolor="#A7ADB2", markeredgecolor="white",
+               markersize=8, label="Source"),
+        Line2D([0], [0], marker=NODE_SHAPES["KAT"], color="none",
+               markerfacecolor="#A7ADB2", markeredgecolor="white",
+               markersize=8, label="Evidence record"),
+        Line2D([0], [0], marker=NODE_SHAPES["CLM"], color="none",
+               markerfacecolor="#A7ADB2", markeredgecolor="white",
+               markersize=8, label="Claim"),
     ]
-    membership_legend = [
-        Patch(facecolor=MEMBERSHIP_COLORS["1943_investigation"], label="1943 investigation"),
-        Patch(facecolor=MEMBERSHIP_COLORS["1944_soviet_investigation"], label="1944 Soviet investigation"),
-        Patch(facecolor=MEMBERSHIP_COLORS["competing_investigations"], label="Shared / competing"),
-        Patch(facecolor=MEMBERSHIP_COLORS["later_reassessment"], label="Later reassessment"),
+    context_legend = [
+        Patch(facecolor=CONTEXT_COLORS["1943"], label="1943 investigation"),
+        Patch(facecolor=CONTEXT_COLORS["1944"], label="1944 Soviet investigation"),
+        Patch(facecolor=CONTEXT_COLORS["shared"], label="Shared conclusion"),
+        Patch(facecolor=CONTEXT_COLORS["later"], label="Later review"),
     ]
     relationship_legend = [
-        Line2D([0], [0], color=RELATIONSHIP_STYLE[name][0],
-               linestyle=RELATIONSHIP_STYLE[name][1], lw=2, label=name)
-        for name in RELATIONSHIP_STYLE
+        Line2D([0], [0], color="#586B7A", lw=1.8, label="Documents / records"),
+        Line2D([0], [0], color="#4C78A8", lw=1.8,
+               label="Supports (contextual attribution links are dashed)"),
+        Line2D([0], [0], color="#B64C4C", lw=1.8, linestyle="--",
+               label="Contradicts / contests"),
+        Line2D([0], [0], color="#27856B", lw=1.8, linestyle="-.",
+               label="Later reassessment / corroboration"),
     ]
-
-    legend1 = ax.legend(
-        handles=shape_legend,
-        loc="lower left",
-        bbox_to_anchor=(0.0, -0.12),
+    fig.legend(
+        handles=node_legend,
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.165),
         frameon=False,
         ncol=3,
         title="Node class",
+        fontsize=8,
     )
-    ax.add_artist(legend1)
-    membership_artist = ax.legend(
-        handles=membership_legend,
+    fig.legend(
+        handles=context_legend,
         loc="lower center",
-        bbox_to_anchor=(0.5, -0.14),
+        bbox_to_anchor=(0.5, 0.115),
         frameon=False,
         ncol=4,
-        title="Analytical context",
+        title="Analytical context (color is not credibility)",
+        fontsize=8,
     )
-    ax.add_artist(membership_artist)
-    ax.legend(
+    fig.legend(
         handles=relationship_legend,
-        loc="lower right",
-        bbox_to_anchor=(1.0, -0.20),
+        loc="lower center",
+        bbox_to_anchor=(0.5, 0.052),
         frameon=False,
-        ncol=2,
-        title="Documented relationship",
+        ncol=3,
+        title="Simplified relationship styling; exact labels remain in inference-graph.csv",
+        fontsize=8,
     )
 
-    fig.subplots_adjust(left=0.03, right=0.97, top=0.88, bottom=0.28)
+    fig.text(
+        0.5,
+        0.012,
+        "Chronology alone does not establish perpetrator identity: attribution also depends on "
+        "custody, territorial control, and the documented history of the prisoners. "
+        "Only evidence records with explicit relationships in inference-graph.csv are shown; "
+        "this is not a complete inventory of evidence-matrix.csv.",
+        ha="center",
+        va="bottom",
+        fontsize=7.6,
+        color="#40464B",
+        wrap=True,
+    )
+
+    fig.subplots_adjust(left=0.02, right=0.98, top=0.85, bottom=0.28)
     FIGURE_DIR.mkdir(parents=True, exist_ok=True)
     png_path = FIGURE_DIR / "katyn-inference-network.png"
     svg_path = FIGURE_DIR / "katyn-inference-network.svg"
     fig.savefig(png_path, dpi=300, bbox_inches="tight")
     fig.savefig(svg_path, bbox_inches="tight")
+    svg_lines = svg_path.read_text(encoding="utf-8").splitlines()
+    svg_path.write_text(
+        "\n".join(line.rstrip() for line in svg_lines) + "\n",
+        encoding="utf-8",
+    )
     plt.close(fig)
 
     print(f"Wrote {png_path}")
