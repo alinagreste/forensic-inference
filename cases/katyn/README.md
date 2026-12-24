@@ -186,6 +186,37 @@ The source base currently includes:
 A structured source catalog will be maintained separately as the project
 develops.
 
+## Inference Network
+
+![Competing forensic inference chains at Katyń](figures/katyn-inference-network.png)
+
+The graph makes the Katyń inference structure visible across sources,
+evidence records, and claims. Nodes represent the case datasets:
+sources (`SRC-*`), evidence records (`KAT-*`), and claims (`CLM-*`). Edges
+represent the documented relationships in
+[`inference-graph.csv`](inference-graph.csv), including documentation,
+support, contradiction, interpretation, reassessment, and archival
+corroboration. The left-to-right layout separates sources, evidence,
+intermediate claims, and attribution. The 1943 chain is above the 1944 Soviet
+chain; both connect to the shared execution-style mechanism. Attribution
+relationships are shown as contextual rather than as deductions from
+chronology alone.
+
+The visualization shows only evidence records with explicit relationships in
+`inference-graph.csv`; it is not a complete inventory of
+[`evidence-matrix.csv`](evidence-matrix.csv). Exact relationship labels remain
+in the CSV while the figure groups them into simpler visual styles. Explicit
+node-ID mappings in the build script are visualization metadata for
+analytical-context colors, not research evidence. Colors do not represent
+credibility or reliability, and the graph does not provide a numerical
+evidentiary-strength score.
+
+- [`evidence-matrix.csv`](evidence-matrix.csv)
+- [`source-catalog.csv`](source-catalog.csv)
+- [`claims.csv`](claims.csv)
+- [`inference-graph.csv`](inference-graph.csv)
+- [`build_inference_graph.py`](analysis/build_inference_graph.py)
+
 ## Current Status
 
 **Stage 1 — evidence reconstruction**
